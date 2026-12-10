@@ -1,0 +1,12 @@
+# сгенерированный сайт курса — собирается из markdown: python tools/build_site.py
+site/
+
+# мусор сборки
+__pycache__/
+*.pyc
+*.pyo
+
+# локальные артефакты
+*.log
+.DS_Store
+Thumbs.db

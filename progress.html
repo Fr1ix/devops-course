@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ваш прогресс — DevOps с нуля</title>
+<style>
+  :root{
+    --bg:#0b0b0d; --card:#151517; --card2:#1c1c20; --line:#2a2a30;
+    --text:#ececef; --muted:#8d8d96; --dim:#5c5c66;
+    --blue:#3b82f6; --pink:#f06ba8; --track:#33333a;
+    --radius:22px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;}
+  .wrap{max-width:1240px;margin:0 auto;padding:34px 26px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:26px}
+  h1{font-size:20px;font-weight:600;margin:0 0 4px;letter-spacing:.2px}
+  .sub{margin:0;color:var(--muted);font-size:13px}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{font:inherit;font-size:13px;color:var(--text);background:var(--card2);
+    border:1px solid var(--line);border-radius:11px;padding:8px 13px;cursor:pointer;
+    transition:.15s border-color,.15s background,.15s color}
+  button:hover{border-color:#3d3d47;background:#232328}
+  button.ghost{background:transparent;color:var(--muted)}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.primary:hover{background:#2f74e0;border-color:#2f74e0}
+  input[type=text]{font:inherit;font-size:13px;color:var(--text);background:var(--card2);
+    border:1px solid var(--line);border-radius:11px;padding:8px 12px;width:190px;outline:none}
+  input[type=text]:focus{border-color:#3d3d47}
+  input[type=text]::placeholder{color:var(--dim)}
+
+  .grid{display:grid;grid-template-columns:392px 1fr;gap:22px;align-items:start}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid #1f1f24;border-radius:var(--radius)}
+
+  /* ---------- summary ---------- */
+  .sum{padding:26px 24px 22px;position:sticky;top:24px}
+  @media (max-width:980px){.sum{position:static}}
+  .donut-wrap{position:relative;width:232px;height:232px;margin:4px auto 18px}
+  .donut{width:100%;height:100%;transform:rotate(-90deg)}
+  .donut circle{fill:none;stroke-linecap:butt}
+  .ring-bg{stroke:var(--track);stroke-width:9}
+  .ring-strong{stroke:var(--blue);stroke-width:9;transition:stroke-dasharray .5s ease}
+  .ring-attn{stroke:var(--pink);stroke-width:9;transition:stroke-dasharray .5s ease}
+  .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;pointer-events:none}
+  .donut-cap{color:var(--muted);font-size:12.5px;line-height:1.35;max-width:130px;margin:0 0 6px}
+  .donut-pct{font-size:41px;font-weight:600;letter-spacing:-1px;line-height:1}
+  .badge{position:absolute;background:var(--bg);border-radius:30px;padding:5px 13px;
+    font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .badge::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+  .badge.b1{top:-2px;left:50%;transform:translateX(-50%);color:var(--blue);border:1px solid #1e3a63}
+  .badge.b2{bottom:-2px;left:50%;transform:translateX(-50%);color:var(--muted);border:1px solid var(--line)}
+
+  .legend{display:flex;flex-direction:column;gap:9px;margin:6px 0 18px;font-size:13px;color:#c9c9d1}
+  .legend div{display:flex;align-items:center;gap:9px;justify-content:space-between}
+  .legend .lname{display:flex;align-items:center;gap:9px}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .d-strong{background:var(--blue)} .d-attn{background:var(--pink)} .d-none{background:var(--track)}
+  .legend b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+
+  .stats{border-top:1px solid #202026;padding-top:14px;display:grid;gap:11px;font-size:13px}
+  .stat{display:flex;justify-content:space-between;color:var(--muted)}
+  .stat b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .hours-bar{height:6px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:2px}
+  .hours-bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#60a5fa);
+    border-radius:99px;transition:width .5s ease}
+  .note{font-size:12px;color:var(--dim);margin:14px 0 0;line-height:1.5}
+
+  /* ---------- modules ---------- */
+  .blk{padding:18px 20px 16px;margin-bottom:14px;cursor:default}
+  .blk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;cursor:pointer;user-select:none}
+  .blk-title{font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+    line-height:1.4;color:#e4e4e9;display:flex;gap:8px;align-items:flex-start}
+  .blk-title .chev{color:var(--dim);font-size:15px;transition:transform .2s;display:inline-block;margin-top:-1px}
+  .blk.open .chev{transform:rotate(90deg)}
+  .blk-right{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+  .blk-count{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .gate{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:8px;
+    padding:3px 8px;white-space:nowrap;transition:.15s}
+  .gate.on{color:#7ee0a0;border-color:#245c38;background:#12291b}
+  .bar{height:6px;background:var(--track);border-radius:99px;margin-top:11px;overflow:hidden;display:flex}
+  .bar i{display:block;height:100%}
+  .bar .seg-strong{background:var(--blue)}
+  .bar .seg-attn{background:var(--pink)}
+  .bar i:first-child{border-radius:99px 0 0 99px}
+  .bar i:last-child{border-radius:0 99px 99px 0}
+  .bar i:only-child{border-radius:99px}
+
+  .topics{display:none;margin-top:14px;border-top:1px solid #202026}
+  .blk.open .topics{display:block}
+  .topic{display:flex;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px solid #1a1a1f;
+    cursor:pointer;outline:none}
+  .topic:last-child{border-bottom:0}
+  .topic:hover{background:#191a1e}
+  .topic:focus-visible{box-shadow:inset 0 0 0 2px #2f4d7d;border-radius:8px}
+  .topic .dot{margin-top:1px}
+  .tname{flex:1;font-size:13.5px;color:#c8c8d0}
+  .topic.s2 .tname{color:#eaeaef}
+  .tstate{font-size:11.5px;color:var(--dim);white-space:nowrap}
+  .topic.s1 .tstate{color:var(--pink)}
+  .topic.s2 .tstate{color:var(--blue)}
+  .blk-hint{font-size:11.5px;color:var(--dim);margin-top:9px}
+  .empty{color:var(--muted);text-align:center;padding:30px;font-size:13px}
+  .hidden{display:none !important}
+
+  footer{margin-top:26px;color:var(--dim);font-size:12px;line-height:1.6}
+  footer code{background:#17171a;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11.5px}
+  .banner{background:#2a1f12;border:1px solid #5a3f1c;color:#f0c48a;font-size:12.5px;
+    border-radius:12px;padding:10px 14px;margin-bottom:16px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:#202024;border:1px solid #34343c;color:var(--text);padding:11px 18px;border-radius:12px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Ваш прогресс</h1>
+      <p class="sub" id="sub">DevOps с нуля до оффера · 13 модулей · ≈745 часов</p>
+    </div>
+    <div class="tools">
+      <input type="text" id="q" placeholder="Найти тему…" autocomplete="off">
+      <button id="btnExpand" class="ghost">Развернуть всё</button>
+      <button id="btnMd" class="ghost">Экспорт .md</button>
+      <button id="btnSave">Сохранить файл</button>
+      <button id="btnLoad">Загрузить</button>
+      <button id="btnReset" class="ghost">Сброс</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div id="warn" class="banner hidden"></div>
+
+  <div class="grid">
+    <aside class="card sum">
+      <div class="donut-wrap">
+        <svg class="donut" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-bg" cx="100" cy="100" r="86"></circle>
+          <circle id="ringAttn" class="ring-attn" cx="100" cy="100" r="86"
+                  stroke-dasharray="0 540.35" stroke-dashoffset="0"></circle>
+          <circle id="ringStrong" class="ring-strong" cx="100" cy="100" r="86"
+                  stroke-dasharray="0 540.35" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="donut-center">
+          <p class="donut-cap">Темы, в которых вы<br>хорошо разбираетесь</p>
+          <div class="donut-pct" id="pct">0&nbsp;%</div>
+        </div>
+        <div class="badge b1" id="badgeStrong">0</div>
+        <div class="badge b2" id="badgeTotal">0</div>
+      </div>
+
+      <div class="legend">
+        <div><span class="lname"><span class="dot d-strong"></span>Сильные стороны</span><b id="cStrong">0</b></div>
+        <div><span class="lname"><span class="dot d-attn"></span>На что обратить внимание</span><b id="cAttn">0</b></div>
+        <div><span class="lname"><span class="dot d-none"></span>Не начато</span><b id="cNone">0</b></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span>Освоено часов</span><b id="sHours">0 из 745</b></div>
+        <div class="hours-bar"><i id="hoursFill" style="width:0%"></i></div>
+        <div class="stat"><span>Артефактов сдано (гейты)</span><b id="sGates">0 из 13</b></div>
+        <div class="stat"><span>Последнее изменение</span><b id="sUpdated">—</b></div>
+      </div>
+      <p class="note">Клик по теме переключает состояние: <b>не начато → повторить → знаю</b>.
+        Разверните модуль, чтобы отмечать темы. Прогресс сохраняется в браузере автоматически.</p>
+    </aside>
+
+    <main id="blocks"></main>
+  </div>
+
+  <footer>
+    Файл автономный: работает без интернета, ничего не отправляет наружу. Данные лежат в
+    <code>localStorage</code> этого браузера — если открыть файл в другом браузере или почистить данные,
+    прогресс пропадёт. Для надёжности: <b>Сохранить файл</b> → JSON-бэкап в папку курса, и коммитьте его в Git
+    вместе с проектами курса.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============ ДАННЫЕ КУРСА ============ */
+const BLOCKS = [
+  {
+    "id": "00-intro",
+    "code": "М0",
+    "title": "Онбординг и рабочее окружение",
+    "hours": 5,
+    "gate": "рабочая VM + репозиторий курса",
+    "topics": [
+      "Кто такой DevOps: роли, рынок, что спрашивают",
+      "Гипервизор и установка Ubuntu Server 24.04",
+      "Сеть VM, проброс портов и SSH по ключам",
+      "Инструменты и привычки: терминал, tmux, vim, конспект",
+      "Репозиторий курса, диагностический тест и гейт М0"
+    ]
+  },
+  {
+    "id": "01-linux",
+    "code": "М1",
+    "title": "Linux: командная строка и ОС",
+    "hours": 70,
+    "gate": "сервер настроен скриптом, разобраны 3 инцидента",
+    "topics": [
+      "Файловая система, FHS, поиск, архивы",
+      "Права, пользователи, sudo, SUID/sticky",
+      "Процессы, сигналы и job control",
+      "Потоки ввода-вывода и обработка текста",
+      "Пакеты, systemd и журналы",
+      "Диски, inodes, монтирование, LVM",
+      "Загрузка, ядро, память, cgroups",
+      "Сеть в Linux: интерфейсы, порты, DNS, nftables",
+      "Диагностика: системный подход вместо гадания",
+      "Ubuntu-специфика: netplan, ufw, man, vim"
+    ]
+  },
+  {
+    "id": "02-network",
+    "code": "М2",
+    "title": "Сети и протоколы",
+    "hours": 45,
+    "gate": "reverse proxy с TLS и разбор трёх сетевых инцидентов",
+    "topics": [
+      "Модели OSI и TCP/IP, инкапсуляция",
+      "IP-адресация и маршрутизация",
+      "TCP и UDP",
+      "DNS",
+      "HTTP/1.1, HTTP/2, HTTP/3",
+      "TLS и сертификаты",
+      "Nginx как reverse proxy",
+      "Балансировка нагрузки: L4 и L7",
+      "Диагностика сети: тайминги, tcpdump, MTU",
+      "Firewall, NAT и security groups"
+    ]
+  },
+  {
+    "id": "03-git",
+    "code": "М3",
+    "title": "Git и командная работа",
+    "hours": 28,
+    "gate": "репозиторий с чистой историей, PR-цикл, хуки и защищённые секреты",
+    "topics": [
+      "Модель данных Git и три зоны",
+      "Базовый цикл и ветки",
+      "Слияние, конфликты и rebase",
+      "Отмена и спасение: reset, revert, restore, reflog",
+      "Cherry-pick, stash, bisect и теги",
+      "PR, ревью и trunk-based development",
+      "Хуки, pre-commit и секреты в истории",
+      "История как инструмент: log, blame, поиск"
+    ]
+  },
+  {
+    "id": "04-bash-python",
+    "code": "М4",
+    "title": "Bash и Python: автоматизация",
+    "hours": 55,
+    "gate": "два рабочих инструмента в портфолио, проверенные на чужом коде",
+    "topics": [
+      "Bash: переменные, кавычки, коды возврата",
+      "Bash: условия, циклы, функции, аргументы",
+      "Bash: надёжные скрипты",
+      "Пайпы, find/xargs и разбор логов",
+      "Python: окружение и структура проекта",
+      "Python: файлы, JSON/YAML, HTTP и API",
+      "Python: CLI, логирование, ошибки, ретраи",
+      "Python: subprocess и безопасность",
+      "Тесты и качество: pytest, ruff, CI"
+    ]
+  },
+  {
+    "id": "05-docker",
+    "code": "М5",
+    "title": "Docker и контейнеры",
+    "hours": 55,
+    "gate": "образ < 150 МБ от non-root, compose-стек из 4 сервисов, пуш в GHCR",
+    "topics": [
+      "Контейнеры и виртуальные машины",
+      "Образы, слои и кэш сборки",
+      "Dockerfile: от «работает» до «правильно»",
+      "CMD, ENTRYPOINT, PID 1 и сигналы",
+      "Данные: volumes, bind mounts и права",
+      "Сети: bridge, host, none и DNS",
+      "Docker Compose: стек из четырёх сервисов",
+      "Registry: теги, digest, GHCR",
+      "Rootless-контейнеры и Podman",
+      "Безопасность образа и рантайма"
+    ]
+  },
+  {
+    "id": "06-cicd",
+    "code": "М6",
+    "title": "CI/CD",
+    "hours": 70,
+    "gate": "пайплайн от коммита до прода с откатом",
+    "topics": [
+      "Принципы CI/CD",
+      "GitHub Actions: база",
+      "GitHub Actions: продвинутое",
+      "Self-hosted runner на VM",
+      "GitLab CI",
+      "Сборка, скан, push",
+      "Деплой и откат",
+      "Стратегии выката",
+      "Секреты и OIDC"
+    ]
+  },
+  {
+    "id": "07-cloud",
+    "code": "М7",
+    "title": "Облако и облачная сеть",
+    "hours": 60,
+    "gate": "работающий стенд в Yandex Cloud с балансировщиком, TLS, managed PostgreSQL, Object Storage и сметой",
+    "topics": [
+      "Модели облака, регионы, зоны и IAM",
+      "VPC, подсети, CIDR и группы безопасности",
+      "VM, образы, диски и cloud-init",
+      "Managed Kubernetes",
+      "Managed PostgreSQL",
+      "Object Storage, Container Registry и секреты",
+      "Балансировщик, домен и TLS",
+      "Стоимость, бюджет и уборка"
+    ]
+  },
+  {
+    "id": "08-iac",
+    "code": "М8",
+    "title": "Infrastructure as Code: Terraform/OpenTofu + Ansible",
+    "hours": 55,
+    "gate": "модуль с remote state и блокировкой, два окружения, `plan` в PR, идемпотентная Ansible-роль",
+    "topics": [
+      "Terraform с нуля: HCL и рабочий цикл",
+      "State: что внутри, где хранить и как блокировать",
+      "Модули: структура, входы, выходы и версии",
+      "`count`, `for_each`, `lifecycle` и `moved`",
+      "Импорт, дрейф и `state rm/mv`",
+      "`plan` в PR и `apply` после мёржа",
+      "Ansible: agentless, inventory и playbook",
+      "Роли, шаблоны, handlers и Vault"
+    ]
+  },
+  {
+    "id": "09-kubernetes",
+    "code": "М9",
+    "title": "Kubernetes",
+    "hours": 84,
+    "gate": "· 14 уроков · артефакт: Helm-чарт `k8s-app` в локальном кластере",
+    "topics": [
+      "Архитектура кластера: control plane, worker и reconciliation",
+      "Pod и рабочие нагрузки: от ReplicaSet до CronJob",
+      "Service, Endpoints и CoreDNS",
+      "Ingress и Gateway API",
+      "ConfigMap и Secret",
+      "Probes, requests/limits и graceful shutdown",
+      "Планирование, HPA и PDB",
+      "Хранилище: PV, PVC и StorageClass",
+      "RBAC, NetworkPolicy и Pod Security",
+      "Helm: чарт, values и релизы",
+      "Отладка: 12 сценариев",
+      "Жизненный цикл кластера",
+      "Сеть кластера: CNI и eBPF",
+      "Локальный кластер: kind и k3s в VM"
+    ]
+  },
+  {
+    "id": "10-observability",
+    "code": "М10",
+    "title": "Observability",
+    "hours": 55,
+    "gate": "стек Prometheus + Grafana + Loki + OTel, RED-дашборд, 5 алертов с runbook, SLO 99.9%",
+    "topics": [
+      "Три столпа: метрики, логи, трейсы",
+      "Prometheus: pull-модель, scrape и exporters",
+      "PromQL: запросы, которые отвечают на вопросы",
+      "Alertmanager: чтобы алерт не был шумом",
+      "Grafana: дашборд как код",
+      "Логи: Loki, Alloy и LogQL",
+      "Трейсы: OpenTelemetry, Collector и Tempo",
+      "SLO и error budget: сколько минут можно ломаться",
+      "Стоимость наблюдаемости: кардинальность и ретенция"
+    ]
+  },
+  {
+    "id": "11-devsecops",
+    "code": "М11",
+    "title": "DevSecOps и данные",
+    "hours": 45,
+    "gate": "секреты вне Git, сканеры в пайплайне, политики в кластере, проверенный restore БД",
+    "topics": [
+      "Секреты: Vault, External Secrets и SOPS",
+      "Сканирование, SBOM и подпись образов",
+      "Политики в кластере: Kyverno",
+      "Безопасность Kubernetes",
+      "PostgreSQL: SQL, роли и соединения",
+      "PostgreSQL: эксплуатация",
+      "Бэкапы и восстановление",
+      "cert-manager и TLS в Kubernetes"
+    ]
+  },
+  {
+    "id": "12-gitops-sre",
+    "code": "М12",
+    "title": "GitOps и SRE-практики",
+    "hours": 45,
+    "gate": "GitOps-контур, canary с автооткатом, SLO и разбор инцидента",
+    "topics": [
+      "GitOps и Argo CD",
+      "ApplicationSet, Projects и секреты",
+      "Progressive delivery: Argo Rollouts",
+      "SLI, SLO, SLA и error budget",
+      "Инциденты: роли, severity и коммуникация",
+      "Blameless-постмортем",
+      "Runbooks на каждый алерт",
+      "Chaos engineering и game day",
+      "FinOps: где деньги в облаке"
+    ]
+  }
+];
+
+const STATES = [
+  { cls:"", label:"не начато",  dot:"d-none"   },
+  { cls:"s1", label:"повторить", dot:"d-attn"   },
+  { cls:"s2", label:"знаю",      dot:"d-strong" }
+];
+
+const STORE_KEY = "devops-progress-v1";
+const TOTAL_HOURS = BLOCKS.reduce((s,b)=>s+b.hours,0);
+const TOTAL_TOPICS = BLOCKS.reduce((s,b)=>s+b.topics.length,0);
+
+/* state: { topics: {"m1:0": 2, ...}, gates: {"m1": true}, updated: "ISO" } */
+let state = { topics:{}, gates:{}, updated:null };
+
+/* ============ DOM ============ */
+const $ = (id)=>document.getElementById(id);
+const blocksEl = $("blocks");
+let expanded = new Set();
+let query = "";
+
+/* ============ STORAGE ============ */
+function storageOk(){
+  try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); return true; }
+  catch(e){ return false; }
+}
+const HAS_LS = storageOk();
+
+function load(){
+  if(!HAS_LS){ $("warn").classList.remove("hidden");
+    $("warn").textContent = "Браузер запретил локальное хранилище для file:// — прогресс не сохранится автоматически. " +
+      "Пользуйтесь кнопками «Сохранить файл» / «Загрузить» (или откройте через локальный сервер).";
+    return;
+  }
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(d && typeof d === "object"){
+      state.topics = d.topics || {};
+      state.gates  = d.gates  || {};
+      state.updated = d.updated || null;
+    }
+  }catch(e){ /* битые данные — стартуем с чистого */ }
+}
+function save(){
+  if(!HAS_LS) return;
+  state.updated = new Date().toISOString();
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ============ РЕНДЕР ============ */
+function countBlock(b){
+  let strong=0, attn=0;
+  b.topics.forEach((_,i)=>{
+    const v = state.topics[b.id+":"+i] || 0;
+    if(v===2) strong++; else if(v===1) attn++;
+  });
+  return { strong, attn, total:b.topics.length, none:b.topics.length-strong-attn };
+}
+function totals(){
+  let strong=0, attn=0, total=0, hours=0, gates=0;
+  BLOCKS.forEach(b=>{
+    const c = countBlock(b);
+    strong+=c.strong; attn+=c.attn; total+=c.total;
+    hours += b.hours * ((c.strong + c.attn*0.5) / c.total);
+    if(state.gates[b.id]) gates++;
+  });
+  return { strong, attn, total, none:total-strong-attn, hours:Math.round(hours), gates };
+}
+
+function renderSummary(){
+  const t = totals();
+  const pct = t.total ? Math.round(t.strong / t.total * 100) : 0;
+
+  $("pct").textContent = pct + "%";
+  $("badgeStrong").textContent = t.strong;
+  $("badgeTotal").textContent = t.total;
+  $("cStrong").textContent = t.strong;
+  $("cAttn").textContent = t.attn;
+  $("cNone").textContent = t.none;
+  $("sHours").textContent = t.hours + " из " + TOTAL_HOURS;
+  $("hoursFill").style.width = (TOTAL_HOURS ? t.hours/TOTAL_HOURS*100 : 0) + "%";
+  $("sGates").textContent = t.gates + " из " + BLOCKS.length;
+  $("sUpdated").textContent = state.updated
+    ? new Date(state.updated).toLocaleDateString("ru-RU",{day:"2-digit",month:"short",year:"numeric"})
+    : "—";
+
+  const C = 2*Math.PI*86;
+  const sw = t.total ? C * (t.strong/t.total) : 0;
+  const aw = t.total ? C * (t.attn/t.total) : 0;
+  const ringS = $("ringStrong"), ringA = $("ringAttn");
+  ringS.setAttribute("stroke-dasharray", sw + " " + (C - sw));
+  ringS.setAttribute("stroke-dashoffset", 0);
+  ringA.setAttribute("stroke-dasharray", aw + " " + (C - aw));
+  ringA.setAttribute("stroke-dashoffset", -sw);
+}
+
+function barSegments(c){
+  let html = "";
+  if(c.strong > 0) html += '<i class="seg-strong" style="width:' + (c.strong/c.total*100) + '%"></i>';
+  if(c.attn > 0)  html += '<i class="seg-attn" style="width:' + (c.attn/c.total*100) + '%"></i>';
+  return html;
+}
+
+function blockMatches(b){
+  if(!query) return true;
+  const q = query.toLowerCase();
+  if((b.code+" "+b.title).toLowerCase().includes(q)) return true;
+  return b.topics.some(t=>t.toLowerCase().includes(q));
+}
+
+function renderBlocks(){
+  blocksEl.innerHTML = "";
+  let shown = 0;
+
+  BLOCKS.forEach(b=>{
+    if(!blockMatches(b)) return;
+    shown++;
+    const c = countBlock(b);
+    const open = expanded.has(b.id) || (query && b.topics.some(t=>t.toLowerCase().includes(query.toLowerCase())));
+
+    const card = document.createElement("section");
+    card.className = "card blk" + (open ? " open" : "");
+
+    const gate = !!state.gates[b.id];
+    card.innerHTML =
+      '<div class="blk-head" role="button" tabindex="0" aria-expanded="'+open+'">' +
+        '<div class="blk-title"><span class="chev">›</span><span>'+b.code+'. '+b.title+'</span></div>' +
+        '<div class="blk-right">' +
+          '<span class="gate'+(gate?' on':'')+'" title="Артефакт модуля сдан">'+(gate?'✓ сдано':'гейт')+'</span>' +
+          '<span class="blk-count">'+c.strong+' / '+c.total+'</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bar">' + barSegments(c) + '</div>' +
+      '<div class="topics"></div>' +
+      '<div class="blk-hint">'+b.hours+' ч · гейт: '+b.gate+'</div>';
+
+    const topicsEl = card.querySelector(".topics");
+    b.topics.forEach((name,i)=>{
+      const v = state.topics[b.id+":"+i] || 0;
+      const row = document.createElement("div");
+      row.className = "topic " + STATES[v].cls;
+      row.tabIndex = 0;
+      row.setAttribute("role","button");
+      row.setAttribute("aria-label", name + " — " + STATES[v].label);
+      row.innerHTML =
+        '<span class="dot '+STATES[v].dot+'"></span>' +
+        '<span class="tname">'+name+'</span>' +
+        '<span class="tstate">'+STATES[v].label+'</span>';
+      const cycle = ()=>{
+        const cur = state.topics[b.id+":"+i] || 0;
+        const next = (cur + 1) % 3;
+        if(next === 0) delete state.topics[b.id+":"+i];
+        else state.topics[b.id+":"+i] = next;
+        save(); renderSummary(); renderBlocks();
+      };
+      row.addEventListener("click", cycle);
+      row.addEventListener("keydown", e=>{
+        if(e.key === "Enter" || e.key === " "){ e.preventDefault(); cycle(); }
+      });
+      topicsEl.appendChild(row);
+    });
+
+    const head = card.querySelector(".blk-head");
+    const toggle = ()=>{
+      if(expanded.has(b.id)) expanded.delete(b.id); else expanded.add(b.id);
+      card.classList.toggle("open");
+      head.setAttribute("aria-expanded", card.classList.contains("open"));
+    };
+    head.addEventListener("click", e=>{
+      if(e.target.closest(".gate")) { toggleGate(b.id); return; }
+      toggle();
+    });
+    head.addEventListener("keydown", e=>{
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); }
+    });
+
+    blocksEl.appendChild(card);
+  });
+
+  if(!shown){
+    blocksEl.innerHTML = '<div class="card empty">Ничего не найдено по запросу «'+query+'»</div>';
+  }
+}
+
+function toggleGate(id){
+  if(state.gates[id]) delete state.gates[id];
+  else state.gates[id] = true;
+  save(); renderSummary(); renderBlocks();
+}
+
+/* ============ TOOLBAR ============ */
+let toastTimer = null;
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove("show"), 2200);
+}
+
+$("q").addEventListener("input", e=>{
+  query = e.target.value.trim();
+  renderBlocks();
+});
+
+$("btnExpand").addEventListener("click", ()=>{
+  const allOpen = BLOCKS.every(b=>expanded.has(b.id));
+  expanded = allOpen ? new Set() : new Set(BLOCKS.map(b=>b.id));
+  $("btnExpand").textContent = allOpen ? "Развернуть всё" : "Свернуть всё";
+  renderBlocks();
+});
+
+$("btnSave").addEventListener("click", ()=>{
+  const payload = { app:"devops-progress", version:1, exportedAt:new Date().toISOString(),
+                    totals:totals(), topics:state.topics, gates:state.gates, updated:state.updated };
+  const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "devops-progress-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  toast("JSON сохранён в Загрузки");
+});
+
+$("btnLoad").addEventListener("click", ()=>$("file").click());
+$("file").addEventListener("change", e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      if(!d || typeof d !== "object") throw new Error("bad");
+      if(d.topics) state.topics = d.topics;
+      if(d.gates) state.gates = d.gates;
+      state.updated = d.updated || new Date().toISOString();
+      save(); renderSummary(); renderBlocks();
+      toast("Прогресс загружен");
+    }catch(err){ toast("Файл не похож на бэкап прогресса"); }
+  };
+  r.readAsText(f);
+  e.target.value = "";
+});
+
+$("btnMd").addEventListener("click", ()=>{
+  const t = totals();
+  const lines = [];
+  lines.push("# Прогресс: DevOps с нуля");
+  lines.push("");
+  lines.push("Обновлено: " + new Date().toLocaleDateString("ru-RU"));
+  lines.push("Освоено: **" + Math.round(t.strong/t.total*100) + "%** тем · " +
+             t.strong + " из " + t.total + " · ≈" + t.hours + " из " + TOTAL_HOURS + " ч");
+  lines.push("");
+  BLOCKS.forEach(b=>{
+    const c = countBlock(b);
+    const pct = Math.round(c.strong/c.total*100);
+    lines.push("## " + b.code + ". " + b.title + " — " + c.strong + "/" + c.total +
+               " (" + pct + "%)" + (state.gates[b.id] ? " · артефакт сдан" : ""));
+    b.topics.forEach((name,i)=>{
+      const v = state.topics[b.id+":"+i] || 0;
+      const mark = v===2 ? "x" : " ";
+      lines.push("- [" + mark + "] " + name + (v===1 ? "  _(повторить)_" : ""));
+    });
+    lines.push("");
+  });
+  const blob = new Blob([lines.join("\n")], {type:"text/markdown;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "progress-" + new Date().toISOString().slice(0,10) + ".md";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  toast("Markdown-отчёт сохранён");
+});
+
+$("btnReset").addEventListener("click", ()=>{
+  if(!confirm("Сбросить весь прогресс? Отменить это будет нельзя (если не сделали JSON-бэкап).")) return;
+  state = { topics:{}, gates:{}, updated:null };
+  if(HAS_LS) localStorage.removeItem(STORE_KEY);
+  renderSummary(); renderBlocks();
+  toast("Сброшено");
+});
+
+/* ============ СТАРТ ============ */
+load();
+
+// ?demo=1 — заполнить демонстрационными данными (для скриншотов и проверки вида)
+const params = new URLSearchParams(location.search);
+if(params.has("demo")){
+  state.topics = {
+    "m0:0":2,"m0:2":2,"m0:3":2,"m0:5":2,
+    "m1:0":2,"m1:1":1,"m1:2":1,
+    "m2:0":1,"m2:3":2
+  };
+  state.gates = {"m0":true};
+  state.updated = new Date().toISOString();
+}
+// ?open=m1,m2 — сразу развернуть модули
+if(params.get("open")){
+  params.get("open").split(",").forEach(id=>{
+    if(BLOCKS.some(b=>b.id===id.trim())) expanded.add(id.trim());
+  });
+}
+
+$("sub").textContent = "DevOps с нуля до оффера · " + BLOCKS.length + " модулей · " +
+  TOTAL_TOPICS + " тем · ≈" + TOTAL_HOURS + " часов";
+
+renderSummary();
+renderBlocks();
+</script>
+</body>
+</html>
